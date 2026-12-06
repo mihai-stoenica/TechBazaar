@@ -1,0 +1,102 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block title %}TechBazaar &middot; Admin Products{% endblock %}
+
+{% block admin_content %}
+<div class="flex items-center justify-between flex-wrap gap-4">
+    <h1 class="text-2xl font-bold text-slate-900">Products</h1>
+    {% if editingProduct %}
+        <a href="{{ path('app_admin_products') }}" class="bg-amber-500 text-slate-900 font-semibold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 shadow-sm transition">
+            + New product
+        </a>
+    {% endif %}
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-xs">
+        <table class="w-full text-left text-sm text-slate-700">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <tr>
+                    <th class="px-4 py-3">Name</th>
+                    <th class="px-4 py-3">Category</th>
+                    <th class="px-4 py-3">Price</th>
+                    <th class="px-4 py-3">Stock</th>
+                    <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for product in products %}
+                    <tr class="{{ editingProduct and editingProduct.id == product.id ? 'bg-amber-50/60' : '' }}">
+                        <td class="px-4 py-3 font-medium text-slate-900">{{ product.name }}</td>
+                        <td class="px-4 py-3 text-slate-600">{{ product.category ? product.category.name : '—' }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">{{ product.price|number_format(2, '.', ' ') }} RON</td>
+                        <td class="px-4 py-3 font-semibold {{ product.stock == 0 ? 'text-rose-600' : 'text-slate-700' }}">{{ product.stock }}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                            <a href="{{ path('app_admin_products_edit', {id: product.id}) }}" class="text-xs font-medium text-sky-600 hover:underline">Edit</a>
+                            <form method="post" action="{{ path('app_admin_products_delete', {id: product.id}) }}" class="inline" onsubmit="return confirm('Delete {{ product.name|e('js') }}?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete-product-' ~ product.id) }}">
+                                <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">No products found. Create one using the form.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
+        <h2 class="text-base font-bold text-slate-900">
+            {{ editingProduct ? 'Edit product' : 'New product' }}
+        </h2>
+
+        {{ form_start(form, {'attr': {'class': 'space-y-4', 'novalidate': 'novalidate'}}) }}
+            {{ form_errors(form) }}
+
+            <div>
+                {{ form_label(form.name, null, {'label_attr': {'class': 'block text-xs font-semibold text-slate-600 mb-1'}}) }}
+                {{ form_widget(form.name, {'attr': {'class': 'w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900'}}) }}
+                <div class="mt-1 text-xs text-rose-600">{{ form_errors(form.name) }}</div>
+            </div>
+
+            <div>
+                {{ form_label(form.category, null, {'label_attr': {'class': 'block text-xs font-semibold text-slate-600 mb-1'}}) }}
+                {{ form_widget(form.category, {'attr': {'class': 'w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900'}}) }}
+                <div class="mt-1 text-xs text-rose-600">{{ form_errors(form.category) }}</div>
+            </div>
+
+            <div>
+                {{ form_label(form.price, null, {'label_attr': {'class': 'block text-xs font-semibold text-slate-600 mb-1'}}) }}
+                {{ form_widget(form.price, {'attr': {'class': 'w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900'}}) }}
+                <div class="mt-1 text-xs text-rose-600">{{ form_errors(form.price) }}</div>
+            </div>
+
+            <div>
+                {{ form_label(form.stock, null, {'label_attr': {'class': 'block text-xs font-semibold text-slate-600 mb-1'}}) }}
+                {{ form_widget(form.stock, {'attr': {'class': 'w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-900'}}) }}
+                <div class="mt-1 text-xs text-rose-600">{{ form_errors(form.stock) }}</div>
+            </div>
+
+            <div>
+                {{ form_label(form.specs, null, {'label_attr': {'class': 'block text-xs font-semibold text-slate-600 mb-1'}}) }}
+                {{ form_widget(form.specs, {'attr': {'class': 'w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900'}}) }}
+                <div class="mt-1 text-xs text-rose-600">{{ form_errors(form.specs) }}</div>
+            </div>
+
+            <div class="flex space-x-2 pt-2">
+                <button type="submit" class="flex-1 bg-slate-900 text-white font-medium py-2 rounded-lg text-sm hover:bg-slate-800 transition">
+                    {{ editingProduct ? 'Save' : 'Create' }}
+                </button>
+                {% if editingProduct %}
+                    <a href="{{ path('app_admin_products') }}" class="px-4 py-2 border border-slate-300 text-slate-700 font-medium rounded-lg text-sm hover:bg-slate-50 transition text-center">
+                        Cancel
+                    </a>
+                {% endif %}
+            </div>
+        {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

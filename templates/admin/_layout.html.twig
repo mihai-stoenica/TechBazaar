@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block header %}{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <aside class="w-full md:w-64 bg-slate-900 text-white md:min-h-screen p-6 flex flex-col justify-between flex-shrink-0">
+        <div class="space-y-6">
+            <div>
+                <a href="{{ path('app_admin_index') }}" class="text-xl font-bold tracking-tight text-white block">TechBazaar</a>
+                <span class="text-xs text-slate-400 font-medium tracking-wide">admin panel</span>
+            </div>
+
+            {% set current_route = app.request.attributes.get('_route') %}
+            <nav class="flex md:flex-col gap-1 overflow-x-auto">
+                <a href="{{ path('app_admin_index') }}"
+                   class="block px-3 py-2 rounded-lg text-sm transition whitespace-nowrap {{ current_route == 'app_admin_index' ? 'font-semibold bg-amber-500 text-slate-900 shadow-sm' : 'font-medium text-slate-300 hover:bg-slate-800' }}">
+                    Dashboard
+                </a>
+                <a href="{{ path('app_admin_products') }}"
+                   class="block px-3 py-2 rounded-lg text-sm transition whitespace-nowrap {{ current_route starts with 'app_admin_products' ? 'font-semibold bg-amber-500 text-slate-900 shadow-sm' : 'font-medium text-slate-300 hover:bg-slate-800' }}">
+                    Products
+                </a>
+                <a href="{{ path('app_admin_categories') }}"
+                   class="block px-3 py-2 rounded-lg text-sm transition whitespace-nowrap {{ current_route starts with 'app_admin_categories' ? 'font-semibold bg-amber-500 text-slate-900 shadow-sm' : 'font-medium text-slate-300 hover:bg-slate-800' }}">
+                    Categories
+                </a>
+            </nav>
+        </div>
+
+        <div class="pt-6 mt-6 md:mt-0 border-t border-slate-800 space-y-3">
+            <p class="text-xs text-slate-400 truncate">
+                {{ user.userIdentifier }}
+            </p>
+            <a href="{{ path('app_home') }}" class="block w-full text-center px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 border border-slate-700 transition">
+                &larr; Return to Home
+            </a>
+            <a href="{{ path('app_logout') }}" class="block text-center text-xs text-rose-400 hover:text-rose-300 transition">
+                Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <div class="max-w-7xl mx-auto space-y-6">
+            {% block admin_content %}{% endblock %}
+        </div>
+    </main>
+</div>
+{% endblock %}

@@ -65,6 +65,8 @@ class AccountController extends AbstractController
             $entityManager->remove($address);
             $entityManager->flush();
             $this->addFlash('success', 'Delivery address removed.');
+        } else {
+            $this->addFlash('error', 'Invalid security token. Please try again.');
         }
 
         return $this->redirectToRoute('app_account_addresses');

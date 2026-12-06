@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 class Product
@@ -14,15 +15,22 @@ class Product
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'products')]
+    #[Assert\NotNull(message: 'Please select a category.')]
     private ?Category $category = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Product name is required.')]
+    #[Assert\Length(max: 255, maxMessage: 'Product name cannot be longer than {{ limit }} characters.')]
     private ?string $name = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'Price is required.')]
+    #[Assert\Positive(message: 'Price must be greater than zero.')]
     private ?float $price = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'Stock is required.')]
+    #[Assert\GreaterThanOrEqual(value: 0, message: 'Stock cannot be negative.')]
     private ?int $stock = null;
 
     #[ORM\Column]
