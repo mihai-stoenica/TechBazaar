@@ -63,14 +63,30 @@
                             {% endif %}
                         </div>
 
-                        <form action="#" method="POST" class="flex items-center space-x-4 mb-8">
-                            <div class="flex items-center border border-slate-300 rounded-lg px-3 py-2 bg-white">
-                                <button type="button" class="text-slate-500 hover:text-slate-900 px-2 font-bold">-</button>
-                                <span class="mx-3 text-sm font-semibold">1</span>
-                                <button type="button" class="text-slate-500 hover:text-slate-900 px-2 font-bold">+</button>
+                        <form action="{{ path('app_cart_add') }}" method="POST" class="flex items-center space-x-4 mb-8">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cart-add') }}">
+                            <input type="hidden" name="product_id" value="{{ product.id }}">
+
+                            <div class="flex items-center border border-slate-300 rounded-lg px-2 py-2 bg-white">
+                                <button type="button"
+                                        onclick="const i = document.getElementById('product-qty'); i.value = Math.max(1, parseInt(i.value || 1, 10) - 1);"
+                                        class="text-slate-600 hover:text-slate-900 px-2 font-bold"
+                                        aria-label="Decrease quantity">−</button>
+                                <input id="product-qty"
+                                       type="number"
+                                       name="quantity"
+                                       value="1"
+                                       min="1"
+                                       class="w-12 text-center text-sm font-semibold text-slate-900 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                                <button type="button"
+                                        onclick="const i = document.getElementById('product-qty'); i.value = parseInt(i.value || 1, 10) + 1;"
+                                        class="text-slate-600 hover:text-slate-900 px-2 font-bold"
+                                        aria-label="Increase quantity">+</button>
                             </div>
 
-                            <button type="submit" class="flex-1 bg-slate-900 text-white font-medium px-6 py-3 rounded-lg hover:bg-slate-800 transition shadow-sm">
+                            <button type="submit"
+                                    {% if product.stock <= 0 %}disabled{% endif %}
+                                    class="flex-1 bg-slate-900 text-white font-medium px-6 py-3 rounded-lg hover:bg-slate-800 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                                 Add to cart
                             </button>
                         </form>
