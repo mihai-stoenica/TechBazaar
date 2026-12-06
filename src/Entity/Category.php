@@ -6,8 +6,11 @@ use App\Repository\CategoryRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
+#[UniqueEntity(fields: ['slug'], message: 'A category with this slug already exists.')]
 class Category
 {
     #[ORM\Id]
@@ -16,9 +19,13 @@ class Category
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Category name is required.')]
+    #[Assert\Length(max: 255, maxMessage: 'Category name cannot be longer than {{ limit }} characters.')]
     private ?string $name = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Category slug is required.')]
+    #[Assert\Length(max: 255, maxMessage: 'Category slug cannot be longer than {{ limit }} characters.')]
     private ?string $slug = null;
 
     /**
