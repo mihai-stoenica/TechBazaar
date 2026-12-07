@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Checkout · Delivery - TechBazaar{% endblock %}
+
+{% block body %}
+    <main class="bg-white min-h-[calc(100vh-73px)]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+            {% include 'checkout/_steps.html.twig' with {current_step: 2} %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="lg:col-span-2">
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mb-5">Delivery method</h1>
+
+                    <form action="{{ path('app_checkout', {step: 2}) }}" method="POST" class="space-y-3">
+                        <input type="hidden" name="_token" value="{{ csrf_token('checkout-delivery') }}">
+
+                        {% for key, method in delivery_methods %}
+                            <label class="flex items-center justify-between gap-4 p-4 rounded-xl border cursor-pointer transition border-slate-300 bg-white has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/70">
+                                <div class="flex items-center gap-3.5">
+                                    <input type="radio"
+                                           name="delivery_method"
+                                           value="{{ key }}"
+                                           data-price="{{ method.price }}"
+                                           {% if key == selected_delivery %}checked{% endif %}
+                                           required
+                                           class="h-4 w-4 accent-slate-900">
+                                    <div>
+                                        <p class="font-bold text-slate-900">{{ method.label }}</p>
+                                        <p class="text-xs sm:text-sm text-slate-500">{{ method.eta }}</p>
+                                    </div>
+                                </div>
+                                <span class="font-bold text-slate-900 whitespace-nowrap">
+                                    {{ method.price|number_format(2, ',', ' ') }} RON
+                                </span>
+                            </label>
+                        {% endfor %}
+
+                        <div class="flex items-center justify-between pt-6">
+                            <a href="{{ path('app_checkout', {step: 1}) }}"
+                               class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
+                                ← Back
+                            </a>
+                            <button type="submit"
+                                    class="px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                                Continue →
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {% include 'checkout/_summary_sidebar.html.twig' %}
+            </div>
+        </div>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        document.querySelectorAll('input[name="delivery_method"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                const subtotalEl = document.getElementById('summary-subtotal');
+                const shippingEl = document.getElementById('summary-shipping');
+                const totalEl = document.getElementById('summary-total');
+                if (!subtotalEl || !shippingEl || !totalEl) return;
+
+                const subtotal = parseFloat(subtotalEl.dataset.value || '0');
+                const shipping = parseFloat(radio.dataset.price || '0');
+                const total = subtotal + shipping;
+
+                const formatRon = (val, forceDecimals) => {
+                    const isWhole = Math.abs(val - Math.round(val)) < 0.001;
+                    const fixed = (forceDecimals || !isWhole) ? val.toFixed(2).replace('.', ',') : Math.round(val).toString();
+                    const parts = fixed.split(',');
+                    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+                    return parts.join(',') + ' RON';
+                };
+
+                shippingEl.textContent = formatRon(shipping, true);
+                totalEl.textContent = formatRon(total, false);
+            });
+        });
+    </script>
+{% endblock %}

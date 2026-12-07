@@ -137,7 +137,7 @@
                         <p class="text-xs italic text-slate-500 mt-1 mb-6">(calculated on the server)</p>
 
                         {% if items is not empty %}
-                            <a href="#" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition">
+                            <a href="{{ path('app_checkout') }}" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition">
                                 Checkout
                             </a>
                         {% else %}

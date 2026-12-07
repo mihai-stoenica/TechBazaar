@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Checkout · Address - TechBazaar{% endblock %}
+
+{% block body %}
+    <main class="bg-white min-h-[calc(100vh-73px)]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+            {% include 'checkout/_steps.html.twig' with {current_step: 1} %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="lg:col-span-2 space-y-6">
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Delivery address</h1>
+
+                    {% if addresses is not empty %}
+                        <form action="{{ path('app_checkout', {step: 1}) }}" method="POST" class="space-y-4">
+                            <input type="hidden" name="_token" value="{{ csrf_token('checkout-address') }}">
+
+                            <div class="space-y-3">
+                                {% for address in addresses %}
+                                    <label class="flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition border-slate-300 bg-white has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/70">
+                                        <input type="radio"
+                                               name="address_id"
+                                               value="{{ address.id }}"
+                                               {% if address.id == selected_address_id %}checked{% endif %}
+                                               required
+                                               class="mt-1 h-4 w-4 accent-slate-900">
+                                        <div class="min-w-0">
+                                            <p class="font-semibold text-slate-900">{{ address.street }}</p>
+                                            <p class="text-sm text-slate-600">{{ address.city }}</p>
+                                            <p class="text-xs text-slate-500 mt-1">{{ address.phone }}</p>
+                                        </div>
+                                    </label>
+                                {% endfor %}
+                            </div>
+
+                            <div class="flex items-center justify-between pt-4">
+                                <a href="{{ path('app_cart_index') }}"
+                                   class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
+                                    ← Back
+                                </a>
+                                <button type="submit"
+                                        class="px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                                    Continue →
+                                </button>
+                            </div>
+                        </form>
+                    {% endif %}
+
+                    <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
+                        <h2 class="text-base font-bold text-slate-900 mb-4">
+                            {{ addresses is empty ? 'Add your delivery address' : 'Or add a new address' }}
+                        </h2>
+
+                        {{ form_start(addressForm, {action: path('app_checkout', {step: 1}), attr: {class: 'space-y-4'}}) }}
+                            <div>
+                                {{ form_label(addressForm.street, null, {label_attr: {class: 'block text-sm font-medium text-slate-700 mb-1'}}) }}
+                                {{ form_widget(addressForm.street) }}
+                                {{ form_errors(addressForm.street) }}
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    {{ form_label(addressForm.city, null, {label_attr: {class: 'block text-sm font-medium text-slate-700 mb-1'}}) }}
+                                    {{ form_widget(addressForm.city) }}
+                                    {{ form_errors(addressForm.city) }}
+                                </div>
+                                <div>
+                                    {{ form_label(addressForm.phone, null, {label_attr: {class: 'block text-sm font-medium text-slate-700 mb-1'}}) }}
+                                    {{ form_widget(addressForm.phone) }}
+                                    {{ form_errors(addressForm.phone) }}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2">
+                                {% if addresses is empty %}
+                                    <a href="{{ path('app_cart_index') }}"
+                                       class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
+                                        ← Back
+                                    </a>
+                                {% else %}
+                                    <span></span>
+                                {% endif %}
+                                <button type="submit"
+                                        class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                                    Save & continue →
+                                </button>
+                            </div>
+                        {{ form_end(addressForm) }}
+                    </div>
+                </div>
+
+                {% include 'checkout/_summary_sidebar.html.twig' %}
+            </div>
+        </div>
+    </main>
+{% endblock %}

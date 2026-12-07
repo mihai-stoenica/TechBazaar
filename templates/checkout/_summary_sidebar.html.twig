@@ -1,0 +1,56 @@
+{% macro format_ron(amount) %}
+    {{- amount == amount|round ? amount|number_format(0, '.', ' ') : amount|number_format(2, ',', ' ') }} RON
+{% endmacro %}
+
+<aside class="lg:col-span-1">
+    <div class="bg-slate-100/80 border border-slate-300 rounded-xl p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Your order</h2>
+
+        <div class="space-y-2.5 text-sm">
+            {% for item in items %}
+                <div class="flex items-start justify-between gap-3">
+                    <span class="text-slate-700">
+                        {{ item.product.name }} <span class="text-slate-500">× {{ item.quantity }}</span>
+                    </span>
+                    <span class="font-medium text-slate-900 whitespace-nowrap">
+                        {{ _self.format_ron(item.lineTotal) }}
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <hr class="border-slate-300 my-4">
+
+        <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-slate-500">Subtotal</span>
+                <span class="text-slate-900 font-medium" id="summary-subtotal" data-value="{{ subtotal }}">
+                    {{ _self.format_ron(subtotal) }}
+                </span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-500">Shipping</span>
+                <span class="text-slate-900 font-medium" id="summary-shipping">
+                    {% if shipping is not null %}
+                        {{ shipping|number_format(2, ',', ' ') }} RON
+                    {% else %}
+                        <span class="text-slate-500 font-normal">at delivery step</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <hr class="border-slate-300 my-4">
+
+        <div class="flex items-center justify-between text-base">
+            <span class="font-bold text-slate-900">Total</span>
+            <span class="font-bold text-slate-900" id="summary-total">
+                {{ _self.format_ron(subtotal + (shipping ?? 0)) }}
+            </span>
+        </div>
+    </div>
+
+    <p class="text-xs italic text-slate-500 mt-3 text-center">
+        Step 4 redirects to Stripe Checkout.
+    </p>
+</aside>

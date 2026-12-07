@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Checkout · Summary - TechBazaar{% endblock %}
+
+{% block body %}
+    <main class="bg-white min-h-[calc(100vh-73px)]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+            {% include 'checkout/_steps.html.twig' with {current_step: 3} %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="lg:col-span-2 space-y-5">
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Review your order</h1>
+
+                    <div class="border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-1">Delivery address</h2>
+                            <p class="font-bold text-slate-900">{{ address.street }}</p>
+                            <p class="text-sm text-slate-600">{{ address.city }} · {{ address.phone }}</p>
+                        </div>
+                        <a href="{{ path('app_checkout', {step: 1}) }}" class="text-sm font-semibold text-cyan-600 hover:underline shrink-0">
+                            Change
+                        </a>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-1">Delivery method</h2>
+                            <p class="font-bold text-slate-900">{{ delivery_method.label }}</p>
+                            <p class="text-sm text-slate-600">
+                                {{ delivery_method.eta }} · {{ delivery_method.price|number_format(2, ',', ' ') }} RON
+                            </p>
+                        </div>
+                        <a href="{{ path('app_checkout', {step: 2}) }}" class="text-sm font-semibold text-cyan-600 hover:underline shrink-0">
+                            Change
+                        </a>
+                    </div>
+
+                    <form action="{{ path('app_checkout_pay') }}" method="POST" class="flex items-center justify-between pt-4">
+                        <input type="hidden" name="_token" value="{{ csrf_token('checkout-pay') }}">
+
+                        <a href="{{ path('app_checkout', {step: 2}) }}"
+                           class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
+                            ← Back
+                        </a>
+
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                            Proceed to payment →
+                        </button>
+                    </form>
+                </div>
+
+                {% include 'checkout/_summary_sidebar.html.twig' %}
+            </div>
+        </div>
+    </main>
+{% endblock %}

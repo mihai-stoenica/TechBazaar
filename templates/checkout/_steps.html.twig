@@ -1,0 +1,35 @@
+{% set steps = [
+    {number: 1, label: 'Address'},
+    {number: 2, label: 'Delivery'},
+    {number: 3, label: 'Summary'},
+    {number: 4, label: 'Payment'}
+] %}
+
+<nav aria-label="Checkout progress" class="mb-8">
+    <ol class="flex items-center justify-between gap-2 sm:gap-4">
+        {% for s in steps %}
+            <li class="flex items-center gap-2 shrink-0">
+                {% if s.number < current_step %}
+                    <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">
+                        ✓
+                    </span>
+                    <span class="text-xs sm:text-sm font-medium text-slate-700">{{ s.label }}</span>
+                {% elseif s.number == current_step %}
+                    <span class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold">
+                        {{ s.number }}
+                    </span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-900">{{ s.label }}</span>
+                {% else %}
+                    <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold">
+                        {{ s.number }}
+                    </span>
+                    <span class="text-xs sm:text-sm font-medium text-slate-400">{{ s.label }}</span>
+                {% endif %}
+            </li>
+
+            {% if not loop.last %}
+                <li class="flex-1 h-px bg-slate-300 hidden xs:block sm:block" aria-hidden="true"></li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+</nav>
