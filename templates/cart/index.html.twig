@@ -130,11 +130,10 @@
 
                         <hr class="border-slate-300 my-4">
 
-                        <div class="flex items-center justify-between text-base">
+                        <div class="flex items-center justify-between text-base mb-6">
                             <span class="font-bold text-slate-900">Total</span>
                             <span class="font-bold text-slate-900">{{ _self.format_ron(total) }}</span>
                         </div>
-                        <p class="text-xs italic text-slate-500 mt-1 mb-6">(calculated on the server)</p>
 
                         {% if items is not empty %}
                             <a href="{{ path('app_checkout') }}" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-lg transition">

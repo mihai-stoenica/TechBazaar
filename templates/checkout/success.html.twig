@@ -1,0 +1,112 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Order {{ order.reference }} - TechBazaar{% endblock %}
+
+{% block body %}
+    <main class="bg-white min-h-[calc(100vh-73px)]">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+            {% include 'checkout/_steps.html.twig' with {current_step: order.status == 'Paid' ? 5 : 4} %}
+
+            <div class="border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                {% if order.status == 'Paid' %}
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                        <p class="font-bold text-base mb-1">Payment confirmed</p>
+                        <p>Thank you for your order! Your payment has been verified and we are preparing your items for delivery.</p>
+                    </div>
+                {% elseif order.status == 'Cancelled' %}
+                    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+                        <p class="font-bold text-base mb-1">Order could not be completed</p>
+                        <p>This order was cancelled because one or more items are no longer available in stock.</p>
+                    </div>
+                {% else %}
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-base mb-1">Confirming your payment</p>
+                            <p>We received your return from Stripe Checkout and are waiting for final payment confirmation.</p>
+                        </div>
+                        <a href="{{ app.request.uri }}"
+                           class="px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition shrink-0">
+                            Refresh status
+                        </a>
+                    </div>
+                {% endif %}
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm text-slate-500">Order reference</p>
+                        <h1 class="text-2xl font-bold text-slate-900">{{ order.reference }}</h1>
+                    </div>
+                    {% if order.status == 'Paid' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            {{ order.status }}
+                        </span>
+                    {% elseif order.status == 'Cancelled' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                            {{ order.status }}
+                        </span>
+                    {% else %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                            {{ order.status }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-b border-slate-200 py-4">
+                    <div>
+                        <p class="font-semibold text-slate-900 mb-1">Delivery address</p>
+                        {% if order.address %}
+                            <p class="text-slate-600">{{ order.address.street }}</p>
+                            <p class="text-slate-600">{{ order.address.city }} · {{ order.address.phone }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 mb-1">Delivery method</p>
+                        <p class="text-slate-600">
+                            {{ delivery_method.label|default(order.deliveryMethod) }}
+                            ({{ order.shippingCost|number_format(2, ',', ' ') }} RON)
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-2 text-sm">
+                    {% for item in order.items %}
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-slate-700">{{ item.product.name }} × {{ item.quantity }}</span>
+                            <span class="font-medium text-slate-900 whitespace-nowrap">{{ item.lineTotal|number_format(2, ',', ' ') }} RON</span>
+                        </div>
+                    {% endfor %}
+                    <div class="flex items-center justify-between text-slate-600 pt-2">
+                        <span>Shipping</span>
+                        <span class="whitespace-nowrap">{{ order.shippingCost|number_format(2, ',', ' ') }} RON</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-base font-bold text-slate-900">
+                        <span>Total</span>
+                        <span class="whitespace-nowrap">{{ order.total|number_format(2, ',', ' ') }} RON</span>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <a href="{{ path('app_catalog') }}"
+                       class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                        ← Continue shopping
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    {% if order.status == 'Pending' %}
+        <script>
+            (() => {
+                const key = 'tb_order_poll_{{ order.id }}';
+                const attempts = parseInt(sessionStorage.getItem(key) || '0', 10);
+                if (attempts < 4) {
+                    sessionStorage.setItem(key, String(attempts + 1));
+                    window.setTimeout(() => window.location.reload(), 2500);
+                }
+            })();
+        </script>
+    {% endif %}
+{% endblock %}

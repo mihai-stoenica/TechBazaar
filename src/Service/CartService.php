@@ -129,6 +129,11 @@ class CartService
         $this->entityManager->flush();
     }
 
+    public function clearCart(User $user): void
+    {
+        $this->cartItemRepository->deleteByUser($user);
+    }
+
     private function formatStockWarning(Product $product, int $stock): string
     {
         if ($stock <= 0) {

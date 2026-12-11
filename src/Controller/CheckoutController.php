@@ -6,14 +6,20 @@ use App\Entity\Address;
 use App\Entity\Order;
 use App\Entity\User;
 use App\Form\AddressType;
+use App\Payment\CheckoutSessionResult;
 use App\Repository\AddressRepository;
+use App\Repository\OrderRepository;
 use App\Service\CartService;
 use App\Service\CheckoutService;
+use App\Service\PaymentService;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/checkout')]
@@ -26,7 +32,10 @@ class CheckoutController extends AbstractController
     public function __construct(
         private readonly CartService $cartService,
         private readonly CheckoutService $checkoutService,
+        private readonly PaymentService $paymentService,
         private readonly AddressRepository $addressRepository,
+        private readonly OrderRepository $orderRepository,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -68,7 +77,7 @@ class CheckoutController extends AbstractController
     }
 
     #[Route('/pay', name: 'app_checkout_pay', methods: ['POST'])]
-    public function pay(Request $request): Response
+    public function pay(Request $request, EntityManagerInterface $entityManager): Response
     {
         if (!$this->isCsrfTokenValid('checkout-pay', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Invalid security token. Please try again.');
@@ -102,17 +111,76 @@ class CheckoutController extends AbstractController
             return $this->redirectToRoute('app_cart_index');
         }
 
+        try {
+            $checkoutSession = $this->createStripeSessionForOrder($order);
+        } catch (\Throwable $e) {
+            $this->logger->error('Failed to create Stripe Checkout session.', [
+                'order_id' => $order->getId(),
+                'error' => $e->getMessage(),
+            ]);
+
+            $entityManager->remove($order);
+            $entityManager->flush();
+
+            $this->addFlash('error', 'We could not start the Stripe payment session. Please try again.');
+
+            return $this->redirectToRoute('app_checkout', ['step' => 3]);
+        }
+
         $session->remove(self::SESSION_ADDRESS_KEY);
         $session->remove(self::SESSION_DELIVERY_KEY);
 
-        // Step 4 (Stripe Checkout redirect) plugs in right here in A6.
-        return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
+        return new RedirectResponse($checkoutSession->url, Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/success', name: 'app_checkout_success', methods: ['GET'])]
+    public function success(Request $request): Response
+    {
+        $user = $this->getUser();
+
+        $order = $this->resolveOrderFromQuery($request);
+        if ($order === null) {
+            throw $this->createNotFoundException('Order not found.');
+        }
+
+        if ($order->getUser() !== $user) {
+            throw $this->createAccessDeniedException('You do not have permission to view this order.');
+        }
+
+        return $this->render('checkout/success.html.twig', [
+            'order' => $order,
+            'delivery_method' => $this->checkoutService->getDeliveryMethod($order->getDeliveryMethod()),
+        ]);
+    }
+
+    #[Route('/cancel', name: 'app_checkout_cancel', methods: ['GET'])]
+    public function cancel(Request $request, EntityManagerInterface $entityManager): Response
+    {
+        $user = $this->getUser();
+
+        $order = $this->resolveOrderFromQuery($request);
+        if ($order === null) {
+            throw $this->createNotFoundException('Order not found.');
+        }
+
+        if ($order->getUser() !== $user) {
+            throw $this->createAccessDeniedException('You do not have permission to view this order.');
+        }
+
+        if ($order->getStatus() === Order::STATUS_PENDING) {
+            $order->setStatus(Order::STATUS_CANCELLED);
+            $entityManager->flush();
+        }
+
+        return $this->render('checkout/cancel.html.twig', [
+            'order' => $order,
+            'delivery_method' => $this->checkoutService->getDeliveryMethod($order->getDeliveryMethod()),
+        ]);
     }
 
     #[Route('/pending/{id}', name: 'app_checkout_pending', methods: ['GET'])]
     public function pending(Order $order): Response
     {
-        /** @var User $user */
         $user = $this->getUser();
 
         if ($order->getUser() !== $user) {
@@ -123,6 +191,76 @@ class CheckoutController extends AbstractController
             'order' => $order,
             'delivery_method' => $this->checkoutService->getDeliveryMethod($order->getDeliveryMethod()),
         ]);
+    }
+
+    #[Route('/pending/{id}/pay', name: 'app_checkout_retry_pay', methods: ['POST'])]
+    public function retryPay(Order $order, Request $request): Response
+    {
+        $user = $this->getUser();
+
+        if ($order->getUser() !== $user) {
+            throw $this->createAccessDeniedException('You do not have permission to pay for this order.');
+        }
+
+        if (!$this->isCsrfTokenValid('checkout-retry-' . $order->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Invalid security token. Please try again.');
+
+            return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
+        }
+
+        if ($order->getStatus() !== Order::STATUS_PENDING) {
+            return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
+        }
+
+        try {
+            $checkoutSession = $this->createStripeSessionForOrder($order);
+        } catch (\Throwable $e) {
+            $this->logger->error('Failed to create retry Stripe Checkout session.', [
+                'order_id' => $order->getId(),
+                'error' => $e->getMessage(),
+            ]);
+
+            $this->addFlash('error', 'We could not start the Stripe payment session. Please try again.');
+
+            return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
+        }
+
+        return new RedirectResponse($checkoutSession->url, Response::HTTP_SEE_OTHER);
+    }
+
+    private function createStripeSessionForOrder(Order $order): CheckoutSessionResult
+    {
+        $successUrl = $this->generateUrl(
+            'app_checkout_success',
+            ['order' => $order->getId()],
+            UrlGeneratorInterface::ABSOLUTE_URL,
+        ) . '&session_id={CHECKOUT_SESSION_ID}';
+
+        $cancelUrl = $this->generateUrl(
+            'app_checkout_cancel',
+            ['order' => $order->getId()],
+            UrlGeneratorInterface::ABSOLUTE_URL,
+        );
+
+        return $this->paymentService->createCheckoutSession($order, $successUrl, $cancelUrl);
+    }
+
+    private function resolveOrderFromQuery(Request $request): ?Order
+    {
+        $sessionId = trim((string) $request->query->get('session_id', ''));
+        if ($sessionId !== '' && $sessionId !== '{CHECKOUT_SESSION_ID}') {
+            $order = $this->orderRepository->findOneByStripeSessionId($sessionId);
+            if ($order !== null) {
+                return $order;
+            }
+        }
+
+        $orderId = $request->query->getInt('order', 0);
+        if ($orderId > 0) {
+            return $this->orderRepository->find($orderId);
+        }
+
+        return null;
     }
 
     /**

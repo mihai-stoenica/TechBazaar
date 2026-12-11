@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Payment cancelled - TechBazaar{% endblock %}
+
+{% block body %}
+    <main class="bg-white min-h-[calc(100vh-73px)]">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+            {% include 'checkout/_steps.html.twig' with {current_step: 4} %}
+
+            <div class="border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+                <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+                    <p class="font-bold text-base mb-1">Payment cancelled</p>
+                    <p>You left Stripe Checkout before completing payment. No charge was made and your items are still in your cart.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm text-slate-500">Order reference</p>
+                        <h1 class="text-2xl font-bold text-slate-900">{{ order.reference }}</h1>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                        {{ order.status }}
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <a href="{{ path('app_cart_index') }}"
+                       class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
+                        ← Return to cart
+                    </a>
+                    <a href="{{ path('app_checkout') }}"
+                       class="px-6 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                        Try checkout again →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+{% endblock %}

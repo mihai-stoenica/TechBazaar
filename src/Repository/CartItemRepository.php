@@ -52,4 +52,15 @@ class CartItemRepository extends ServiceEntityRepository
 
         return (int) $total;
     }
+
+    public function deleteByUser(User $user): void
+    {
+        $this->createQueryBuilder('c')
+            ->delete()
+            ->andWhere('c.user = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->execute();
+    }
 }
+

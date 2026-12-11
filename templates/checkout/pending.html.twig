@@ -5,7 +5,7 @@
 {% block body %}
     <main class="bg-white min-h-[calc(100vh-73px)]">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-            {% include 'checkout/_steps.html.twig' with {current_step: 4} %}
+            {% include 'checkout/_steps.html.twig' with {current_step: order.status == 'Paid' ? 5 : 4} %}
 
             <div class="border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -13,14 +13,34 @@
                         <p class="text-sm text-slate-500">Order reference</p>
                         <h1 class="text-2xl font-bold text-slate-900">{{ order.reference }}</h1>
                     </div>
-                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
-                        {{ order.status }}
-                    </span>
+                    {% if order.status == 'Paid' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            {{ order.status }}
+                        </span>
+                    {% elseif order.status == 'Cancelled' %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                            {{ order.status }}
+                        </span>
+                    {% else %}
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                            {{ order.status }}
+                        </span>
+                    {% endif %}
                 </div>
 
-                <p class="text-sm text-slate-600">
-                    Your order has been created in <strong>{{ order.status }}</strong> state. Payment via Stripe Checkout will be connected in the next step.
-                </p>
+                {% if order.status == 'Pending' %}
+                    <p class="text-sm text-slate-600">
+                        This order is awaiting payment. Complete your payment securely via Stripe Checkout below.
+                    </p>
+                {% elseif order.status == 'Paid' %}
+                    <p class="text-sm text-emerald-700">
+                        Your payment has been confirmed. Thank you for shopping with TechBazaar.
+                    </p>
+                {% elseif order.status == 'Cancelled' %}
+                    <p class="text-sm text-rose-700">
+                        This order has been cancelled.
+                    </p>
+                {% endif %}
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-b border-slate-200 py-4">
                     <div>
@@ -41,21 +61,35 @@
 
                 <div class="space-y-2 text-sm">
                     {% for item in order.items %}
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-3">
                             <span class="text-slate-700">{{ item.product.name }} × {{ item.quantity }}</span>
-                            <span class="font-medium text-slate-900">{{ item.lineTotal|number_format(2, ',', ' ') }} RON</span>
+                            <span class="font-medium text-slate-900 whitespace-nowrap">{{ item.lineTotal|number_format(2, ',', ' ') }} RON</span>
                         </div>
                     {% endfor %}
+                    <div class="flex items-center justify-between text-slate-600 pt-2">
+                        <span>Shipping</span>
+                        <span class="whitespace-nowrap">{{ order.shippingCost|number_format(2, ',', ' ') }} RON</span>
+                    </div>
                     <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-base font-bold text-slate-900">
                         <span>Total</span>
-                        <span>{{ order.total|number_format(2, ',', ' ') }} RON</span>
+                        <span class="whitespace-nowrap">{{ order.total|number_format(2, ',', ' ') }} RON</span>
                     </div>
                 </div>
 
-                <div class="pt-2">
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
                     <a href="{{ path('app_catalog') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-600 hover:text-cyan-700">
                         ← Continue shopping
                     </a>
+
+                    {% if order.status == 'Pending' %}
+                        <form action="{{ path('app_checkout_retry_pay', {id: order.id}) }}" method="POST">
+                            <input type="hidden" name="_token" value="{{ csrf_token('checkout-retry-' ~ order.id) }}">
+                            <button type="submit"
+                                    class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                                Pay with Stripe →
+                            </button>
+                        </form>
+                    {% endif %}
                 </div>
             </div>
         </div>
