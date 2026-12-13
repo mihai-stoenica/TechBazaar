@@ -11,7 +11,9 @@ use App\Repository\AddressRepository;
 use App\Repository\OrderRepository;
 use App\Service\CartService;
 use App\Service\CheckoutService;
+use App\Service\OrderService;
 use App\Service\PaymentService;
+use App\Service\StockService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +35,8 @@ class CheckoutController extends AbstractController
         private readonly CartService $cartService,
         private readonly CheckoutService $checkoutService,
         private readonly PaymentService $paymentService,
+        private readonly OrderService $orderService,
+        private readonly StockService $stockService,
         private readonly AddressRepository $addressRepository,
         private readonly OrderRepository $orderRepository,
         private readonly LoggerInterface $logger,
@@ -154,7 +158,7 @@ class CheckoutController extends AbstractController
     }
 
     #[Route('/cancel', name: 'app_checkout_cancel', methods: ['GET'])]
-    public function cancel(Request $request, EntityManagerInterface $entityManager): Response
+    public function cancel(Request $request): Response
     {
         $user = $this->getUser();
 
@@ -168,8 +172,13 @@ class CheckoutController extends AbstractController
         }
 
         if ($order->getStatus() === Order::STATUS_PENDING) {
-            $order->setStatus(Order::STATUS_CANCELLED);
-            $entityManager->flush();
+            try {
+                $this->orderService->cancelOrder($order, [Order::STATUS_PENDING]);
+            } catch (\LogicException) {
+                if ($order->getStatus() === Order::STATUS_PAID) {
+                    return $this->redirectToRoute('app_checkout_success', ['order' => $order->getId()]);
+                }
+            }
         }
 
         return $this->render('checkout/cancel.html.twig', [
@@ -209,6 +218,13 @@ class CheckoutController extends AbstractController
         }
 
         if ($order->getStatus() !== Order::STATUS_PENDING) {
+            return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
+        }
+
+        $stockWarnings = $this->stockService->checkAvailabilityForOrder($order);
+        if ($stockWarnings !== []) {
+            $this->addFlash('error', $stockWarnings[0]);
+
             return $this->redirectToRoute('app_checkout_pending', ['id' => $order->getId()]);
         }
 

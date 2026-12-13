@@ -77,19 +77,31 @@
                 </div>
 
                 <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-                    <a href="{{ path('app_catalog') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-600 hover:text-cyan-700">
-                        ← Continue shopping
+                    <a href="{{ path('app_account_orders') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-600 hover:text-cyan-700">
+                        ← Back to my orders
                     </a>
 
-                    {% if order.status == 'Pending' %}
-                        <form action="{{ path('app_checkout_retry_pay', {id: order.id}) }}" method="POST">
-                            <input type="hidden" name="_token" value="{{ csrf_token('checkout-retry-' ~ order.id) }}">
-                            <button type="submit"
-                                    class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
-                                Pay with Stripe →
-                            </button>
-                        </form>
-                    {% endif %}
+                    <div class="flex flex-wrap items-center gap-3">
+                        {% if order.canBeCancelledByCustomer %}
+                            <form action="{{ path('app_account_order_cancel', {id: order.id}) }}" method="POST" onsubmit="return confirm('Cancel order {{ order.reference|e('js') }}?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cancel-order-' ~ order.id) }}">
+                                <button type="submit"
+                                        class="px-4 py-2.5 rounded-lg border border-rose-300 text-rose-700 text-sm font-semibold hover:bg-rose-50 transition">
+                                    Cancel order
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        {% if order.status == 'Pending' %}
+                            <form action="{{ path('app_checkout_retry_pay', {id: order.id}) }}" method="POST">
+                                <input type="hidden" name="_token" value="{{ csrf_token('checkout-retry-' ~ order.id) }}">
+                                <button type="submit"
+                                        class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                                    Pay with Stripe →
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>

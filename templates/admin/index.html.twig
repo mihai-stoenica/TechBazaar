@@ -48,12 +48,11 @@
 
     <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-3">
         <h2 class="text-base font-bold text-slate-900">Orders &amp; Fulfillment</h2>
-        <p class="text-sm text-slate-600">Order list and status transitions will appear here once checkout and orders are integrated.</p>
-        <div class="flex flex-wrap gap-2 pt-2">
-            <span class="px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-500 rounded-lg">Pending</span>
-            <span class="px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-500 rounded-lg">Paid</span>
-            <span class="px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-500 rounded-lg">Shipped</span>
-            <span class="px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-500 rounded-lg">Delivered</span>
+        <p class="text-sm text-slate-600">Review {{ ordersCount }} order(s), transition order statuses, or cancel orders to restore stock.</p>
+        <div class="flex flex-wrap items-center gap-2 pt-2">
+            <a href="{{ path('app_admin_orders') }}" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800 transition">Manage Orders</a>
+            <a href="{{ path('app_admin_orders', {status: 'Pending'}) }}" class="px-3 py-1 text-xs font-semibold bg-amber-100 text-amber-800 rounded-lg hover:bg-amber-200 transition">Pending</a>
+            <a href="{{ path('app_admin_orders', {status: 'Paid'}) }}" class="px-3 py-1 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded-lg hover:bg-emerald-200 transition">Paid</a>
         </div>
     </div>
 </div>

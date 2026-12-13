@@ -18,6 +18,14 @@ class Order
     public const STATUS_DELIVERED = 'Delivered';
     public const STATUS_CANCELLED = 'Cancelled';
 
+    public const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_PAID,
+        self::STATUS_SHIPPED,
+        self::STATUS_DELIVERED,
+        self::STATUS_CANCELLED,
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -47,6 +55,9 @@ class Order
     #[ORM\Column(length: 32)]
     #[Assert\NotBlank]
     private string $status = self::STATUS_PENDING;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $stockDeducted = false;
 
     #[ORM\Column(length: 255, nullable: true, unique: true)]
     private ?string $stripeSessionId = null;
@@ -141,6 +152,23 @@ class Order
         $this->status = $status;
 
         return $this;
+    }
+
+    public function isStockDeducted(): bool
+    {
+        return $this->stockDeducted;
+    }
+
+    public function setStockDeducted(bool $stockDeducted): static
+    {
+        $this->stockDeducted = $stockDeducted;
+
+        return $this;
+    }
+
+    public function canBeCancelledByCustomer(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_PAID], true);
     }
 
     public function getStripeSessionId(): ?string
