@@ -67,7 +67,7 @@
                                     <p class="text-sm font-bold text-slate-900 mb-2">{{ product.price }} RON</p>
                                 </div>
                             </a>
-                            <div>
+                            <div class="flex items-center justify-between gap-2">
                                 {% if product.stock > 0 %}
                                     <p class="text-xs font-medium text-emerald-600 flex items-center">
                                         <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full inline-block mr-1.5"></span> In stock
@@ -76,6 +76,20 @@
                                     <p class="text-xs font-medium text-rose-600 flex items-center">
                                         <span class="w-1.5 h-1.5 bg-rose-500 rounded-full inline-block mr-1.5"></span> Out of stock
                                     </p>
+                                {% endif %}
+
+                                {% if app.user %}
+                                    {% set saved = in_wishlist(product) %}
+                                    <form action="{{ path('app_wishlist_toggle') }}" method="POST">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('wishlist-toggle') }}">
+                                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                                        <button type="submit"
+                                                aria-label="{{ saved ? 'Remove ' ~ product.name ~ ' from wishlist' : 'Add ' ~ product.name ~ ' to wishlist' }}"
+                                                title="{{ saved ? 'Remove from wishlist' : 'Add to wishlist' }}"
+                                                class="text-base leading-none px-1.5 py-0.5 rounded transition {{ saved ? 'text-rose-600 hover:text-rose-700' : 'text-slate-400 hover:text-rose-500' }}">
+                                            {{ saved ? '♥' : '♡' }}
+                                        </button>
+                                    </form>
                                 {% endif %}
                             </div>
                         </div>
