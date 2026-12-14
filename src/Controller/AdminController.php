@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CategoryRepository;
+use App\Repository\DiscountCodeRepository;
 use App\Repository\ProductRepository;
 use App\Repository\UserRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -18,6 +19,7 @@ class AdminController extends AbstractController
     public function index(
         ProductRepository $productRepository,
         CategoryRepository $categoryRepository,
+        DiscountCodeRepository $discountCodeRepository,
         UserRepository $userRepository
     ): Response {
         return $this->render('admin/index.html.twig', [
@@ -25,6 +27,7 @@ class AdminController extends AbstractController
             'productsCount' => $productRepository->count([]),
             'outOfStockCount' => $productRepository->count(['stock' => 0]),
             'categoriesCount' => $categoryRepository->count([]),
+            'discountCodesCount' => $discountCodeRepository->count(['isActive' => true]),
             'usersCount' => $userRepository->count([]),
         ]);
     }

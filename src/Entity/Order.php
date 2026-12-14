@@ -51,6 +51,17 @@ class Order
     #[ORM\Column(length: 255, nullable: true, unique: true)]
     private ?string $stripeSessionId = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?DiscountCode $discountCode = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $discountCodeLabel = null;
+
+    #[ORM\Column]
+    #[Assert\PositiveOrZero]
+    private float $discountAmount = 0.0;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -155,6 +166,42 @@ class Order
         return $this;
     }
 
+    public function getDiscountCode(): ?DiscountCode
+    {
+        return $this->discountCode;
+    }
+
+    public function setDiscountCode(?DiscountCode $discountCode): static
+    {
+        $this->discountCode = $discountCode;
+
+        return $this;
+    }
+
+    public function getDiscountCodeLabel(): ?string
+    {
+        return $this->discountCodeLabel;
+    }
+
+    public function setDiscountCodeLabel(?string $discountCodeLabel): static
+    {
+        $this->discountCodeLabel = $discountCodeLabel;
+
+        return $this;
+    }
+
+    public function getDiscountAmount(): float
+    {
+        return $this->discountAmount;
+    }
+
+    public function setDiscountAmount(float $discountAmount): static
+    {
+        $this->discountAmount = max(0.0, $discountAmount);
+
+        return $this;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
@@ -187,7 +234,7 @@ class Order
 
     public function getSubtotal(): float
     {
-        return max(0.0, $this->total - $this->shippingCost);
+        return max(0.0, $this->total - $this->shippingCost + $this->discountAmount);
     }
 
     public function getReference(): string

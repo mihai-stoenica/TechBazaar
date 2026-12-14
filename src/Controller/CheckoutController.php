@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Address;
+use App\Entity\DiscountCode;
 use App\Entity\Order;
 use App\Entity\User;
 use App\Form\AddressType;
@@ -11,6 +12,7 @@ use App\Repository\AddressRepository;
 use App\Repository\OrderRepository;
 use App\Service\CartService;
 use App\Service\CheckoutService;
+use App\Service\DiscountCodeService;
 use App\Service\PaymentService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -18,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -28,10 +31,12 @@ class CheckoutController extends AbstractController
 {
     private const SESSION_ADDRESS_KEY = 'checkout.address_id';
     private const SESSION_DELIVERY_KEY = 'checkout.delivery_method';
+    private const SESSION_DISCOUNT_KEY = 'checkout.discount_code_id';
 
     public function __construct(
         private readonly CartService $cartService,
         private readonly CheckoutService $checkoutService,
+        private readonly DiscountCodeService $discountCodeService,
         private readonly PaymentService $paymentService,
         private readonly AddressRepository $addressRepository,
         private readonly OrderRepository $orderRepository,
@@ -76,6 +81,46 @@ class CheckoutController extends AbstractController
         return $this->handleAddressStep($request, $entityManager, $user, $items, $subtotal, $session->get(self::SESSION_ADDRESS_KEY));
     }
 
+    #[Route('/discount', name: 'app_checkout_discount_apply', methods: ['POST'])]
+    public function applyDiscount(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('checkout-discount', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Invalid security token. Please try again.');
+
+            return $this->redirectToRoute('app_checkout', ['step' => 3]);
+        }
+
+        $rawCode = (string) $request->request->get('code', '');
+
+        try {
+            $discountCode = $this->discountCodeService->validateCode($rawCode);
+        } catch (\DomainException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_checkout', ['step' => 3]);
+        }
+
+        $request->getSession()->set(self::SESSION_DISCOUNT_KEY, $discountCode->getId());
+        $this->addFlash('success', sprintf('Discount code "%s" (%s) applied.', $discountCode->getCode(), $discountCode->getFormattedValue()));
+
+        return $this->redirectToRoute('app_checkout', ['step' => 3]);
+    }
+
+    #[Route('/discount/remove', name: 'app_checkout_discount_remove', methods: ['POST'])]
+    public function removeDiscount(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('checkout-discount-remove', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Invalid security token. Please try again.');
+
+            return $this->redirectToRoute('app_checkout', ['step' => 3]);
+        }
+
+        $request->getSession()->remove(self::SESSION_DISCOUNT_KEY);
+        $this->addFlash('success', 'Discount code removed.');
+
+        return $this->redirectToRoute('app_checkout', ['step' => 3]);
+    }
+
     #[Route('/pay', name: 'app_checkout_pay', methods: ['POST'])]
     public function pay(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -103,8 +148,20 @@ class CheckoutController extends AbstractController
             return $this->redirectToRoute('app_checkout', ['step' => 2]);
         }
 
+        $discountCode = null;
+        $storedDiscountId = $session->get(self::SESSION_DISCOUNT_KEY);
+        if ($storedDiscountId !== null) {
+            $discountCode = $this->discountCodeService->findValidById($storedDiscountId);
+            if ($discountCode === null) {
+                $session->remove(self::SESSION_DISCOUNT_KEY);
+                $this->addFlash('error', 'Your discount code is no longer valid and was removed. Please review your order.');
+
+                return $this->redirectToRoute('app_checkout', ['step' => 3]);
+            }
+        }
+
         try {
-            $order = $this->checkoutService->createPendingOrder($user, $address, $deliveryKey);
+            $order = $this->checkoutService->createPendingOrder($user, $address, $deliveryKey, $discountCode);
         } catch (\LogicException $e) {
             $this->addFlash('cart_warning', $e->getMessage());
 
@@ -129,6 +186,7 @@ class CheckoutController extends AbstractController
 
         $session->remove(self::SESSION_ADDRESS_KEY);
         $session->remove(self::SESSION_DELIVERY_KEY);
+        $session->remove(self::SESSION_DISCOUNT_KEY);
 
         return new RedirectResponse($checkoutSession->url, Response::HTTP_SEE_OTHER);
     }
@@ -316,6 +374,8 @@ class CheckoutController extends AbstractController
         }
 
         $deliveryMethod = $this->checkoutService->getDeliveryMethod($session->get(self::SESSION_DELIVERY_KEY));
+        $discountCode = $this->resolveSessionDiscount($session);
+        $discountAmount = $discountCode ? $discountCode->calculateDiscount($subtotal) : 0.0;
 
         return $this->render('checkout/address.html.twig', [
             'step' => 1,
@@ -325,6 +385,8 @@ class CheckoutController extends AbstractController
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $deliveryMethod['price'] ?? null,
+            'discount_code' => $discountCode,
+            'discount_amount' => $discountAmount,
         ]);
     }
 
@@ -364,6 +426,8 @@ class CheckoutController extends AbstractController
         $selectedDelivery = $session->get(self::SESSION_DELIVERY_KEY, 'standard');
         $methods = $this->checkoutService->getDeliveryMethods();
         $shipping = $methods[$selectedDelivery]['price'] ?? $methods['standard']['price'];
+        $discountCode = $this->resolveSessionDiscount($session);
+        $discountAmount = $discountCode ? $discountCode->calculateDiscount($subtotal) : 0.0;
 
         return $this->render('checkout/delivery.html.twig', [
             'step' => 2,
@@ -372,6 +436,8 @@ class CheckoutController extends AbstractController
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $shipping,
+            'discount_code' => $discountCode,
+            'discount_amount' => $discountAmount,
         ]);
     }
 
@@ -397,6 +463,9 @@ class CheckoutController extends AbstractController
             return $this->redirectToRoute('app_checkout', ['step' => 2]);
         }
 
+        $discountCode = $this->resolveSessionDiscount($session);
+        $discountAmount = $discountCode ? $discountCode->calculateDiscount($subtotal) : 0.0;
+
         return $this->render('checkout/summary.html.twig', [
             'step' => 3,
             'address' => $address,
@@ -404,7 +473,24 @@ class CheckoutController extends AbstractController
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $deliveryMethod['price'],
+            'discount_code' => $discountCode,
+            'discount_amount' => $discountAmount,
         ]);
+    }
+
+    private function resolveSessionDiscount(SessionInterface $session): ?DiscountCode
+    {
+        $storedId = $session->get(self::SESSION_DISCOUNT_KEY);
+        if ($storedId === null) {
+            return null;
+        }
+
+        $discountCode = $this->discountCodeService->findValidById($storedId);
+        if ($discountCode === null) {
+            $session->remove(self::SESSION_DISCOUNT_KEY);
+        }
+
+        return $discountCode;
     }
 
     private function resolveSelectedAddress(User $user, mixed $addressId): ?Address
