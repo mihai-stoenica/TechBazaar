@@ -6,17 +6,17 @@
 
         <div class="max-w-7xl mx-auto px-4 py-8">
 
-            <nav class="text-sm text-slate-500 mb-6 flex items-center space-x-2">
+            <nav class="text-sm text-slate-500 mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 <a href="{{ path('app_catalog') }}" class="hover:underline">Home</a>
                 <span>›</span>
                 {% if product.category %}
                     <a href="{{ path('app_catalog', {category: product.category.id}) }}" class="hover:underline">{{ product.category.name }}</a>
                     <span>›</span>
                 {% endif %}
-                <span class="text-slate-800 font-medium">{{ product.name }}</span>
+                <span class="text-slate-800 font-medium min-w-0 break-words">{{ product.name }}</span>
             </nav>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 shadow-sm">
 
                 <div class="space-y-4">
                     <div class="w-full h-96 bg-slate-100 border border-slate-200 rounded-xl relative overflow-hidden flex items-center justify-center">
@@ -46,7 +46,7 @@
 
                 <div class="flex flex-col justify-between space-y-6">
                     <div>
-                        <h1 class="text-3xl font-bold text-slate-900 mb-2">{{ product.name }}</h1>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2 break-words">{{ product.name }}</h1>
                         <div class="text-2xl font-bold text-slate-900 mb-3">{{ product.price }} RON</div>
 
                         <div class="mb-6">
@@ -63,7 +63,7 @@
                             {% endif %}
                         </div>
 
-                        <form action="{{ path('app_cart_add') }}" method="POST" class="flex items-center space-x-4 mb-8">
+                        <form action="{{ path('app_cart_add') }}" method="POST" class="flex flex-wrap items-center gap-3 sm:gap-4 mb-8">
                             <input type="hidden" name="_token" value="{{ csrf_token('cart-add') }}">
                             <input type="hidden" name="product_id" value="{{ product.id }}">
 
@@ -86,7 +86,7 @@
 
                             <button type="submit"
                                     {% if product.stock <= 0 %}disabled{% endif %}
-                                    class="flex-1 bg-slate-900 text-white font-medium px-6 py-3 rounded-lg hover:bg-slate-800 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                                    class="flex-1 min-w-[150px] bg-slate-900 text-white font-medium px-4 sm:px-6 py-3 rounded-lg hover:bg-slate-800 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
                                 Add to cart
                             </button>
                         </form>

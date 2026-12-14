@@ -15,7 +15,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('checkout-delivery') }}">
 
                         {% for key, method in delivery_methods %}
-                            <label class="flex items-center justify-between gap-4 p-4 rounded-xl border cursor-pointer transition border-slate-300 bg-white has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/70">
+                            <label class="flex items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border cursor-pointer transition border-slate-300 bg-white has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50/70">
                                 <div class="flex items-center gap-3.5">
                                     <input type="radio"
                                            name="delivery_method"
@@ -35,7 +35,7 @@
                             </label>
                         {% endfor %}
 
-                        <div class="flex items-center justify-between pt-6">
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-6">
                             <a href="{{ path('app_checkout', {step: 1}) }}"
                                class="px-5 py-2.5 rounded-lg border border-slate-400 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition">
                                 ← Back

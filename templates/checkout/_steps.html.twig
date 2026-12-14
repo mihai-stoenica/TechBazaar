@@ -6,24 +6,24 @@
 ] %}
 
 <nav aria-label="Checkout progress" class="mb-8">
-    <ol class="flex items-center justify-between gap-2 sm:gap-4">
+    <ol class="grid grid-cols-4 gap-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
         {% for s in steps %}
-            <li class="flex items-center gap-2 shrink-0">
+            <li class="flex flex-col sm:flex-row items-center sm:gap-2 min-w-0 text-center sm:text-left">
                 {% if s.number < current_step %}
                     <span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">
                         ✓
                     </span>
-                    <span class="text-xs sm:text-sm font-medium text-slate-700">{{ s.label }}</span>
+                    <span class="text-[11px] sm:text-sm font-medium text-slate-700">{{ s.label }}</span>
                 {% elseif s.number == current_step %}
                     <span class="w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold">
                         {{ s.number }}
                     </span>
-                    <span class="text-xs sm:text-sm font-bold text-slate-900">{{ s.label }}</span>
+                    <span class="text-[11px] sm:text-sm font-bold text-slate-900">{{ s.label }}</span>
                 {% else %}
                     <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold">
                         {{ s.number }}
                     </span>
-                    <span class="text-xs sm:text-sm font-medium text-slate-400">{{ s.label }}</span>
+                    <span class="text-[11px] sm:text-sm font-medium text-slate-400">{{ s.label }}</span>
                 {% endif %}
             </li>
 

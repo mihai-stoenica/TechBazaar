@@ -71,7 +71,7 @@
                         {% endif %}
                     </div>
 
-                    <form action="{{ path('app_checkout_pay') }}" method="POST" class="flex items-center justify-between pt-4">
+                    <form action="{{ path('app_checkout_pay') }}" method="POST" class="flex flex-wrap items-center justify-between gap-3 pt-4">
                         <input type="hidden" name="_token" value="{{ csrf_token('checkout-pay') }}">
 
                         <a href="{{ path('app_checkout', {step: 2}) }}"

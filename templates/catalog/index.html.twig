@@ -28,8 +28,8 @@
             </aside>
 
             <main class="md:col-span-3">
-                <div class="flex items-center justify-between mb-6">
-                    <h1 class="text-2xl font-bold text-slate-900">
+                <div class="flex flex-wrap items-start sm:items-center justify-between gap-3 mb-6">
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 min-w-0 break-words">
                         {% if active_category %}
                             {%- for cat in categories -%}
                                 {%- if cat.id == active_category -%}{{ cat.name }}{%- endif -%}
@@ -38,11 +38,11 @@
                             All Products
                         {% endif %}
                         {% if search_query %}
-                            <span class="text-base font-normal text-slate-500">for "{{ search_query }}"</span>
+                            <span class="block sm:inline text-sm sm:text-base font-normal text-slate-500 break-words">for "{{ search_query }}"</span>
                         {% endif %}
                     </h1>
 
-                    <div class="text-sm text-slate-600 flex items-center space-x-2">
+                    <div class="text-xs sm:text-sm text-slate-600 flex items-center space-x-2 shrink-0">
                         <span>Sort: price</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="app_catalog 0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
@@ -63,7 +63,7 @@
                                         <span class="text-xs text-slate-400 font-mono">[Image]</span>
                                     </div>
 
-                                    <h3 class="text-sm font-semibold text-slate-900 leading-snug mb-1">{{ product.name }}</h3>
+                                    <h3 class="text-sm font-semibold text-slate-900 leading-snug mb-1 break-words">{{ product.name }}</h3>
                                     <p class="text-sm font-bold text-slate-900 mb-2">{{ product.price }} RON</p>
                                 </div>
                             </a>
