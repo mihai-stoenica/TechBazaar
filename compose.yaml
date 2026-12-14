@@ -28,5 +28,24 @@ services:
     volumes:
       - db_data:/var/lib/mysql
 
+  stripe-cli:
+    image: stripe/stripe-cli:latest
+    container_name: techbazaar_stripe_cli
+    restart: unless-stopped
+    depends_on:
+      - app
+    env_file:
+      - path: .env.local
+        required: false
+    volumes:
+      - stripe_cli_config:/root/.config/stripe
+    command:
+      - listen
+      - --events
+      - checkout.session.completed,checkout.session.expired
+      - --forward-to
+      - http://app:8000/stripe/webhook
+
 volumes:
   db_data:
+  stripe_cli_config:
