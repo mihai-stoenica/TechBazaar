@@ -20,14 +20,25 @@ class OrderRepository extends ServiceEntityRepository
     /**
      * @return Order[]
      */
-    public function findByUser(User $user): array
+    public function findByUser(User $user, ?string $status = null): array
     {
-        return $this->createQueryBuilder('o')
+        $qb = $this->createQueryBuilder('o')
+            ->leftJoin('o.items', 'i')
+            ->addSelect('i')
+            ->leftJoin('i.product', 'p')
+            ->addSelect('p')
+            ->leftJoin('o.address', 'a')
+            ->addSelect('a')
             ->andWhere('o.user = :user')
             ->setParameter('user', $user)
-            ->orderBy('o.id', 'DESC')
-            ->getQuery()
-            ->getResult();
+            ->orderBy('o.id', 'DESC');
+
+        if ($status !== null && in_array($status, Order::STATUSES, true)) {
+            $qb->andWhere('o.status = :status')
+                ->setParameter('status', $status);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
     public function findOneByStripeSessionId(string $sessionId): ?Order

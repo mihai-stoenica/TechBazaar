@@ -18,6 +18,14 @@ class Order
     public const STATUS_DELIVERED = 'Delivered';
     public const STATUS_CANCELLED = 'Cancelled';
 
+    public const STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_PAID,
+        self::STATUS_SHIPPED,
+        self::STATUS_DELIVERED,
+        self::STATUS_CANCELLED,
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
