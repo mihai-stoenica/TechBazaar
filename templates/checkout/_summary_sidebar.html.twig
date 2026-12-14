@@ -24,10 +24,16 @@
         <div class="space-y-2 text-sm">
             <div class="flex items-center justify-between">
                 <span class="text-slate-500">Subtotal</span>
-                <span class="text-slate-900 font-medium" id="summary-subtotal" data-value="{{ subtotal }}">
+                <span class="text-slate-900 font-medium" id="summary-subtotal" data-value="{{ subtotal }}" data-discount="{{ discount_amount|default(0) }}">
                     {{ _self.format_ron(subtotal) }}
                 </span>
             </div>
+            {% if discount_amount|default(0) > 0 %}
+                <div class="flex items-center justify-between text-emerald-700">
+                    <span>Discount{% if discount_code %} ({{ discount_code.code }}){% endif %}</span>
+                    <span class="font-medium whitespace-nowrap">−{{ discount_amount|number_format(2, ',', ' ') }} RON</span>
+                </div>
+            {% endif %}
             <div class="flex items-center justify-between">
                 <span class="text-slate-500">Shipping</span>
                 <span class="text-slate-900 font-medium" id="summary-shipping">
@@ -45,7 +51,7 @@
         <div class="flex items-center justify-between text-base">
             <span class="font-bold text-slate-900">Total</span>
             <span class="font-bold text-slate-900" id="summary-total">
-                {{ _self.format_ron(subtotal + (shipping ?? 0)) }}
+                {{ _self.format_ron(max(0, subtotal - (discount_amount|default(0))) + (shipping ?? 0)) }}
             </span>
         </div>
     </div>

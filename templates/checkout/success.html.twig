@@ -75,6 +75,12 @@
                             <span class="font-medium text-slate-900 whitespace-nowrap">{{ item.lineTotal|number_format(2, ',', ' ') }} RON</span>
                         </div>
                     {% endfor %}
+                    {% if order.discountAmount > 0 %}
+                        <div class="flex items-center justify-between text-emerald-700 pt-1">
+                            <span>Discount{% if order.discountCodeLabel %} ({{ order.discountCodeLabel }}){% endif %}</span>
+                            <span class="font-medium whitespace-nowrap">−{{ order.discountAmount|number_format(2, ',', ' ') }} RON</span>
+                        </div>
+                    {% endif %}
                     <div class="flex items-center justify-between text-slate-600 pt-2">
                         <span>Shipping</span>
                         <span class="whitespace-nowrap">{{ order.shippingCost|number_format(2, ',', ' ') }} RON</span>

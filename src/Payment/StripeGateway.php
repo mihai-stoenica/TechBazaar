@@ -35,6 +35,17 @@ class StripeGateway implements StripeGatewayInterface
         );
     }
 
+    public function createCoupon(array $params): string
+    {
+        if (trim((string) $this->secretKey) === '') {
+            throw new \RuntimeException('Stripe secret key is not configured.');
+        }
+
+        $coupon = $this->getClient()->coupons->create($params);
+
+        return $coupon->id;
+    }
+
     public function constructWebhookEvent(string $payload, string $signatureHeader, string $webhookSecret): Event
     {
         return Webhook::constructEvent($payload, $signatureHeader, $webhookSecret);

@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Address;
+use App\Entity\DiscountCode;
 use App\Entity\Order;
 use App\Entity\OrderItem;
 use App\Entity\User;
@@ -30,6 +31,7 @@ class CheckoutService
 
     public function __construct(
         private readonly CartService $cartService,
+        private readonly DiscountCodeService $discountCodeService,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -54,8 +56,12 @@ class CheckoutService
         return self::DELIVERY_METHODS[$key];
     }
 
-    public function createPendingOrder(User $user, Address $address, string $deliveryMethodKey): Order
-    {
+    public function createPendingOrder(
+        User $user,
+        Address $address,
+        string $deliveryMethodKey,
+        ?DiscountCode $discountCode = null,
+    ): Order {
         if ($address->getUser() !== $user) {
             throw new \LogicException('Selected address does not belong to the current user.');
         }
@@ -77,13 +83,27 @@ class CheckoutService
 
         $subtotal = $this->cartService->getSubtotal($cartItems);
         $shippingCost = $deliveryMethod['price'];
+        $discountAmount = 0.0;
+
+        if ($discountCode !== null) {
+            try {
+                $this->discountCodeService->assertUsable($discountCode);
+            } catch (\DomainException $e) {
+                throw new \LogicException($e->getMessage(), 0, $e);
+            }
+
+            $discountAmount = $discountCode->calculateDiscount($subtotal);
+        }
 
         $order = (new Order())
             ->setUser($user)
             ->setAddress($address)
             ->setDeliveryMethod($deliveryMethodKey)
             ->setShippingCost($shippingCost)
-            ->setTotal($subtotal + $shippingCost)
+            ->setDiscountCode($discountCode)
+            ->setDiscountCodeLabel($discountCode?->getCode())
+            ->setDiscountAmount($discountAmount)
+            ->setTotal(round(max(0.0, $subtotal - $discountAmount) + $shippingCost, 2))
             ->setStatus(Order::STATUS_PENDING);
 
         foreach ($cartItems as $cartItem) {

@@ -91,6 +91,19 @@
                             </button>
                         </form>
 
+                        {% if app.user %}
+                            {% set saved = in_wishlist(product) %}
+                            <form action="{{ path('app_wishlist_toggle') }}" method="POST" class="mb-8 -mt-4">
+                                <input type="hidden" name="_token" value="{{ csrf_token('wishlist-toggle') }}">
+                                <input type="hidden" name="product_id" value="{{ product.id }}">
+                                <button type="submit"
+                                        class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-semibold transition {{ saved ? 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">
+                                    <span aria-hidden="true">{{ saved ? '♥' : '♡' }}</span>
+                                    <span>{{ saved ? 'Saved in wishlist' : 'Add to wishlist' }}</span>
+                                </button>
+                            </form>
+                        {% endif %}
+
                         <div class="border-t border-slate-200 pt-6 mb-6">
                             <h3 class="text-base font-bold text-slate-900 mb-2">Description</h3>
                             <p class="text-sm text-slate-600 leading-relaxed">

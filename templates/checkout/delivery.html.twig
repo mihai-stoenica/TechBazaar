@@ -64,8 +64,9 @@
                 if (!subtotalEl || !shippingEl || !totalEl) return;
 
                 const subtotal = parseFloat(subtotalEl.dataset.value || '0');
+                const discount = parseFloat(subtotalEl.dataset.discount || '0');
                 const shipping = parseFloat(radio.dataset.price || '0');
-                const total = subtotal + shipping;
+                const total = Math.max(0, subtotal - discount) + shipping;
 
                 const formatRon = (val, forceDecimals) => {
                     const isWhole = Math.abs(val - Math.round(val)) < 0.001;

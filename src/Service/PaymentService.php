@@ -22,6 +22,7 @@ class PaymentService
         private readonly CheckoutService $checkoutService,
         private readonly StockService $stockService,
         private readonly CartService $cartService,
+        private readonly DiscountCodeService $discountCodeService,
         private readonly OrderRepository $orderRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
@@ -85,6 +86,17 @@ class PaymentService
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
         ];
+
+        $discountAmountInBani = (int) round($order->getDiscountAmount() * 100);
+        if ($discountAmountInBani > 0) {
+            $couponId = $this->stripeGateway->createCoupon([
+                'amount_off' => $discountAmountInBani,
+                'currency' => self::CURRENCY,
+                'duration' => 'once',
+                'name' => $order->getDiscountCodeLabel() ?? 'Discount',
+            ]);
+            $params['discounts'] = [['coupon' => $couponId]];
+        }
 
         $customerEmail = $order->getUser()?->getEmail();
         if (is_string($customerEmail) && $customerEmail !== '') {
@@ -159,6 +171,7 @@ class PaymentService
             }
 
             $order->setStatus(Order::STATUS_PAID);
+            $this->discountCodeService->incrementUsageForOrder($order);
 
             $user = $order->getUser();
             if ($user !== null) {

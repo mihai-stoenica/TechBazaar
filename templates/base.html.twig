@@ -39,6 +39,9 @@
             <div class="order-2 sm:order-3 flex items-center space-x-3 sm:space-x-4">
                 {% if app.user %}
                     <a href="{{ path('app_account_addresses') }}" class="text-sm font-medium hover:underline text-slate-700">My Addresses</a>
+                    <a href="{{ path('app_wishlist_index') }}" class="text-sm font-medium hover:underline text-slate-700 whitespace-nowrap">
+                        Wishlist ({{ wishlist_count() }})
+                    </a>
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_admin_index') }}" class="text-sm font-semibold text-amber-700 hover:underline">Admin</a>
                     {% endif %}

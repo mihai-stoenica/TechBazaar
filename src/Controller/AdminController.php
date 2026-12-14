@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Dto\SalesIntervalQuery;
 use App\Repository\CategoryRepository;
+use App\Repository\DiscountCodeRepository;
 use App\Repository\ProductRepository;
 use App\Repository\UserRepository;
 use App\Service\SalesDashboardService;
@@ -23,8 +24,9 @@ class AdminController extends AbstractController
         ProductRepository $productRepository,
         CategoryRepository $categoryRepository,
         UserRepository $userRepository,
+        DiscountCodeRepository $discountCodeRepository,
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
-        SalesIntervalQuery $intervalQuery = new SalesIntervalQuery(),
+        SalesIntervalQuery $intervalQuery = new SalesIntervalQuery()
     ): Response {
         return $this->render('admin/index.html.twig', [
             'user' => $this->getUser(),
@@ -32,6 +34,7 @@ class AdminController extends AbstractController
             'productsCount' => $productRepository->count([]),
             'outOfStockCount' => $productRepository->count(['stock' => 0]),
             'categoriesCount' => $categoryRepository->count([]),
+            'discountCodesCount' => $discountCodeRepository->count(['isActive' => true]),
             'usersCount' => $userRepository->count([]),
         ]);
     }
