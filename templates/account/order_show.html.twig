@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Order {{ order.reference }} &middot; TechBazaar{% endblock %}
+
+{% block body %}
+<main class="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ path('app_account_orders') }}" class="text-sm font-semibold text-cyan-600 hover:text-cyan-700">
+            ← Back to my orders
+        </a>
+        <a href="{{ path('app_catalog') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline">
+            Continue shopping
+        </a>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="text-sm text-slate-500">Order reference</p>
+                <h1 class="text-2xl font-bold text-slate-900">{{ order.reference }}</h1>
+                <p class="text-xs text-slate-500 mt-1">Placed on {{ order.createdAt|date('d M Y, H:i') }}</p>
+            </div>
+            {% include 'account/_order_status_badge.html.twig' with {status: order.status} %}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-t border-b border-slate-200 py-4">
+            <div>
+                <p class="font-semibold text-slate-900 mb-1">Delivery address</p>
+                {% if order.address %}
+                    <p class="text-slate-600">{{ order.address.street }}</p>
+                    <p class="text-slate-600">{{ order.address.city }} · {{ order.address.phone }}</p>
+                {% else %}
+                    <p class="text-slate-400">Address no longer available</p>
+                {% endif %}
+            </div>
+            <div>
+                <p class="font-semibold text-slate-900 mb-1">Delivery method</p>
+                <p class="text-slate-600">
+                    {{ delivery_method.label|default(order.deliveryMethod) }}
+                    ({{ order.shippingCost|number_format(2, ',', ' ') }} RON)
+                </p>
+            </div>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <p class="font-semibold text-slate-900">Products</p>
+            {% for item in order.items %}
+                <div class="flex items-center justify-between gap-3">
+                    <div class="text-slate-700">
+                        <a href="{{ path('app_product_show', {id: item.product.id}) }}" class="font-medium text-slate-900 hover:underline">
+                            {{ item.product.name }}
+                        </a>
+                        <span class="text-slate-500">
+                            × {{ item.quantity }} ({{ item.unitPrice|number_format(2, ',', ' ') }} RON each)
+                        </span>
+                    </div>
+                    <span class="font-medium text-slate-900 whitespace-nowrap">{{ item.lineTotal|number_format(2, ',', ' ') }} RON</span>
+                </div>
+            {% endfor %}
+
+            <div class="flex items-center justify-between text-slate-600 pt-2 border-t border-slate-100">
+                <span>Subtotal</span>
+                <span class="whitespace-nowrap">{{ order.subtotal|number_format(2, ',', ' ') }} RON</span>
+            </div>
+
+            {% if order.discountAmount > 0 %}
+                <div class="flex items-center justify-between text-emerald-700">
+                    <span>Discount{% if order.discountCodeLabel %} ({{ order.discountCodeLabel }}){% endif %}</span>
+                    <span class="font-medium whitespace-nowrap">−{{ order.discountAmount|number_format(2, ',', ' ') }} RON</span>
+                </div>
+            {% endif %}
+
+            <div class="flex items-center justify-between text-slate-600">
+                <span>Shipping</span>
+                <span class="whitespace-nowrap">{{ order.shippingCost|number_format(2, ',', ' ') }} RON</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200 text-base font-bold text-slate-900">
+                <span>Total</span>
+                <span class="whitespace-nowrap">{{ order.total|number_format(2, ',', ' ') }} RON</span>
+            </div>
+        </div>
+
+        {% if order.status == 'Pending' %}
+            <div class="pt-2 flex justify-end">
+                <form action="{{ path('app_checkout_retry_pay', {id: order.id}) }}" method="POST">
+                    <input type="hidden" name="_token" value="{{ csrf_token('checkout-retry-' ~ order.id) }}">
+                    <button type="submit"
+                            class="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+                        Pay with Stripe →
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

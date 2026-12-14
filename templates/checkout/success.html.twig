@@ -91,10 +91,14 @@
                     </div>
                 </div>
 
-                <div class="pt-2">
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
                     <a href="{{ path('app_catalog') }}"
                        class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
                         ← Continue shopping
+                    </a>
+                    <a href="{{ path('app_account_orders') }}"
+                       class="text-sm font-semibold text-cyan-600 hover:text-cyan-700">
+                        View my orders →
                     </a>
                 </div>
             </div>
