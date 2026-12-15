@@ -25,6 +25,11 @@ class Order
         self::STATUS_DELIVERED,
         self::STATUS_CANCELLED,
     ];
+    public const COMPLETED_SALES_STATUSES = [
+        self::STATUS_PAID,
+        self::STATUS_SHIPPED,
+        self::STATUS_DELIVERED,
+    ];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -213,6 +218,13 @@ class Order
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function setCreatedAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
     }
 
     /**

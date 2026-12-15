@@ -45,4 +45,25 @@ class OrderRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['stripeSessionId' => $sessionId]);
     }
+
+    /**
+     * @return list<array{id: int, total: float, createdAt: \DateTimeImmutable}>
+     */
+    public function findCompletedSalesBetween(\DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        /** @var list<array{id: int, total: float, createdAt: \DateTimeImmutable}> $rows */
+        $rows = $this->createQueryBuilder('o')
+            ->select('o.id, o.total, o.createdAt')
+            ->andWhere('o.status IN (:statuses)')
+            ->andWhere('o.createdAt >= :start')
+            ->andWhere('o.createdAt <= :end')
+            ->setParameter('statuses', Order::COMPLETED_SALES_STATUSES)
+            ->setParameter('start', $start)
+            ->setParameter('end', $end)
+            ->orderBy('o.createdAt', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        return $rows;
+    }
 }
