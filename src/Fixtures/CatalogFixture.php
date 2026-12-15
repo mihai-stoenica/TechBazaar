@@ -146,7 +146,9 @@ class CatalogFixture extends Fixture
             $product->setName($data['name']);
             $product->setPrice($data['price']);
             $product->setStock($data['stock']);
-            $product->setCategory($categories[$data['category']]);
+            $category = $categories[$data['category']];
+            $product->setCategory($category);
+            $product->setImagePath('images/products/' . $category->getSlug() . '.jpg');
             $product->setSpecs($data['specs']);
             $product->setCreatedAt(new \DateTimeImmutable(sprintf('-%d days 10:00:00', $daysAgo)));
 

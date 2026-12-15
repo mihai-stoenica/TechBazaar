@@ -7,6 +7,8 @@ use App\Form\ProductType;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -16,6 +18,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class AdminProductController extends AbstractController
 {
+    public function __construct(
+        #[Autowire('%kernel.project_dir%/public/images/products')]
+        private readonly string $productImagesDir,
+    ) {
+    }
     #[Route('', name: '', methods: ['GET', 'POST'])]
     public function index(
         Request $request,
@@ -27,6 +34,7 @@ class AdminProductController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->handleImageUpload($form->get('imageFile')->getData(), $product);
             $entityManager->persist($product);
             $entityManager->flush();
 
@@ -59,6 +67,7 @@ class AdminProductController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->handleImageUpload($form->get('imageFile')->getData(), $product);
             $entityManager->flush();
 
             $this->addFlash('success', sprintf('Product "%s" updated successfully.', $product->getName()));
@@ -96,5 +105,32 @@ class AdminProductController extends AbstractController
         }
 
         return $this->redirectToRoute('app_admin_products');
+    }
+
+    private function handleImageUpload(mixed $uploadedFile, Product $product): void
+    {
+        if ($uploadedFile instanceof UploadedFile) {
+            if (!is_dir($this->productImagesDir)) {
+                mkdir($this->productImagesDir, 0775, true);
+            }
+
+            $extension = $uploadedFile->guessExtension() ?: 'png';
+            $filename = sprintf('product-%s.%s', bin2hex(random_bytes(8)), $extension);
+            $uploadedFile->move($this->productImagesDir, $filename);
+            $product->setImagePath('images/products/' . $filename);
+
+            return;
+        }
+
+        if ($product->getImagePath() === null && $product->getCategory()?->getSlug() !== null) {
+            $slug = $product->getCategory()->getSlug();
+            foreach (['jpg', 'png', 'webp'] as $ext) {
+                $defaultFile = $slug . '.' . $ext;
+                if (is_file($this->productImagesDir . '/' . $defaultFile)) {
+                    $product->setImagePath('images/products/' . $defaultFile);
+                    break;
+                }
+            }
+        }
     }
 }
